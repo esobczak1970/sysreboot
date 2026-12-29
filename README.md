@@ -94,3 +94,5 @@ canonical checks.
 The repository \`LICENSE\` file contains the project license.
 
 Go toolchain selection is centralized in `.go-version`. Module `go`/`toolchain` directives mirror that pin because Go requires literal versions. Run `make go-version-check` to verify the contract before building.
+
+The ordinary build and explicit dependency setup use the exact installed compiler with `GOTOOLCHAIN=local`. Setup also accepts an exact existing shared CIP-compatible cache (`$HOME/.local/go-toolchains/go-<version>`, parent override `GO_TOOLCHAIN_INSTALL_ROOT`) or a verified legacy cache, without copying or deleting it. If missing, provision the exact shared compiler explicitly first; this repository never changes the global Go environment or implicitly downloads another compiler. `make toolchain-test` checks the policy with synthetic executables and does not invoke system actions.

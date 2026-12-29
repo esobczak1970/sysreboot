@@ -14,7 +14,8 @@ APP_NAME := sysreboot
 ENTRY := .
 GO ?= go
 GO_VERSION ?= $(shell tr -d '[:space:]' < .go-version)
-GO_TOOLCHAIN ?= go$(GO_VERSION)
+GO_TOOLCHAIN ?= local
+export GOTOOLCHAIN := local
 GO_RUN = GOTOOLCHAIN=$(GO_TOOLCHAIN) $(GO)
 BIN_DIR ?= $(CURDIR)/bin
 COVERAGE_FILE ?= coverage.out
@@ -25,16 +26,17 @@ GOLANGCI_LINT_MODULE ?= github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 GOLANGCI_LINT_TIMEOUT ?= 5m
 GO_TOOLS_CACHE_ROOT ?= $(HOME)/.cache/go-tools
 # Reuse pinned binaries across repositories with matching Go and platform.
-GOLANGCI_LINT_BIN ?= $(GO_TOOLS_CACHE_ROOT)/golangci-lint/$(GOLANGCI_LINT_VERSION)/go$(GO_VERSION)/$(shell $(GO) env GOOS)-$(shell $(GO) env GOARCH)/golangci-lint
+GOLANGCI_LINT_BIN ?= $(GO_TOOLS_CACHE_ROOT)/golangci-lint/$(GOLANGCI_LINT_VERSION)/go$(GO_VERSION)/$(shell GOTOOLCHAIN=local $(GO) env GOOS)-$(shell GOTOOLCHAIN=local $(GO) env GOARCH)/golangci-lint
 GO_TEST_FLAGS ?=
 PKGS ?= ./...
 
-.PHONY: help all doctor deps tidy update format format-check vet lint test test-race coverage build run check ci clean modernize-check golangci-lint-bin
+.PHONY: help all doctor deps tidy update format format-check vet lint test test-race coverage build run check ci clean modernize-check golangci-lint-bin toolchain-test
 
 help:
 	@printf '%s\n' \
 	  'sysreboot Make targets:' \
-	  '  make doctor       - Select and verify the repository Go development toolchain.' \
+	  '  make doctor       - Verify the exact locally installed Go toolchain.' \
+	  '  make toolchain-test - Verify local/shared setup without compiler downloads.' \
 	  '  make deps         - Download module dependencies.' \
 	  '  make format       - Apply gofmt simplifications to Go source.' \
 	  '  make format-check - Fail when Go source is not gofmt clean.' \
@@ -62,7 +64,8 @@ help:
 all: build
 
 doctor:
-	@command -v "$(GO)" >/dev/null || { echo "A bootstrap Go installation is required but was not found in PATH." >&2; exit 1; }
+	@test "$(GO_TOOLCHAIN)" = local || { echo "Use GO_TOOLCHAIN=local with the pinned installed compiler." >&2; exit 1; }
+	@command -v "$(GO)" >/dev/null || { echo "An exact local Go installation is required but was not found in PATH." >&2; exit 1; }
 	@actual="$$(GOTOOLCHAIN="$(GO_TOOLCHAIN)" "$(GO)" env GOVERSION)"; expected="go$(GO_VERSION)"; \
 	if [[ "$$actual" != "$$expected" ]]; then echo "Go toolchain mismatch: expected $$expected from .go-version, got $$actual." >&2; exit 1; fi
 	@$(GO_RUN) version
@@ -133,7 +136,10 @@ run: deps
 modernize-check: deps
 	$(GO_RUN) fix -diff $(PKGS)
 
-check: format-check vet lint modernize-check test build
+toolchain-test:
+	@bash scripts/test-toolchain-setup.sh
+
+check: toolchain-test format-check vet lint modernize-check test build
 
 ci: deps check
 
