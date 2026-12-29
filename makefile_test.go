@@ -47,11 +47,7 @@ func TestMakefileFormattingAndToolchain(t *testing.T) {
 	}
 	run(true, "format")
 	run(true, "format-check")
-	version, err := os.ReadFile(".go-version")
-	if err != nil {
-		t.Fatal(err)
-	}
-	output := run(false, "doctor", "GO_VERSION=0.0.0", "GO_TOOLCHAIN=go"+strings.TrimSpace(string(version)))
+	output := run(false, "doctor", "GO_VERSION=0.0.0", "GO_TOOLCHAIN=local")
 	if !strings.Contains(output, "Go toolchain mismatch") {
 		t.Fatalf("doctor did not reject the mismatched toolchain: %s", output)
 	}
