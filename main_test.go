@@ -1902,6 +1902,16 @@ func TestShowScheduleStatus_ActiveAction(t *testing.T) {
 
 func TestCancelScheduledAction(t *testing.T) {
 	setupTestLogger()
+	// Never consult a real system schedule in the empty-registration case.
+	originalOverride := pidFileDirOverride
+	pidFileDirOverride = t.TempDir()
+	t.Cleanup(func() { pidFileDirOverride = originalOverride })
+	originalLookup := findProcessFunc
+	findProcessFunc = func(int) (processController, error) {
+		t.Fatal("empty registration must not look up a process")
+		return nil, nil
+	}
+	t.Cleanup(func() { findProcessFunc = originalLookup })
 
 	err := cancelScheduledAction()
 
