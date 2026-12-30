@@ -3,8 +3,10 @@
 set -euo pipefail
 repo=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 version=$(tr -d '[:space:]' < "$repo/.go-version")
-tmp=$(mktemp -d)
+tmp=$(mktemp -d "${TMPDIR:-/tmp}/sysreboot-setup.XXXXXXXX")
 trap 'rm -rf -- "$tmp"' EXIT
+# The synthetic compiler returns a physical GOROOT (pwd -P).
+tmp=$(cd -- "$tmp" && pwd -P)
 mkdir -p "$tmp/fixture/scripts" "$tmp/installed/bin" "$tmp/home"
 cp "$repo/Makefile" "$repo/.go-version" "$repo/go.mod" "$tmp/fixture/"
 cp "$repo/scripts/setup.sh" "$repo/scripts/check-go-version.sh" "$tmp/fixture/scripts/"
