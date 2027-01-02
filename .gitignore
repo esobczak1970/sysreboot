@@ -93,3 +93,9 @@ node_modules/
 *.tfstate
 *.tfstate.*
 *.tfstate.d/
+
+# Shared local-only development files
+*.bak[0-9]*
+*.bak.*
+/secrets/
+/tmp/
